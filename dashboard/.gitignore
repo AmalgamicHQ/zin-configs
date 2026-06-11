@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.next-old/
+dist/
+build/
+.env
+.env.*
+*.log

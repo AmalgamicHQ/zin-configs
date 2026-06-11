@@ -1,0 +1,9 @@
+[Unit]
+Description=Zin Build Watchdog
+
+[Service]
+Type=oneshot
+User=admin
+ExecStart=/bin/bash /home/admin/.openclaw/workspace/scripts/zin-build-watchdog.sh
+StandardOutput=append:/home/admin/.openclaw/workspace/logs/zin-watchdog.log
+StandardError=append:/home/admin/.openclaw/workspace/logs/zin-watchdog.log

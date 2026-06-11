@@ -1,0 +1,16 @@
+[Unit]
+Description=Zin Dashboard Server
+After=network.target
+
+[Service]
+Type=simple
+User=admin
+WorkingDirectory=/home/admin/.openclaw/workspace/dashboard
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=3
+StandardOutput=append:/home/admin/.openclaw/workspace/logs/dashboard.log
+StandardError=append:/home/admin/.openclaw/workspace/logs/dashboard.log
+
+[Install]
+WantedBy=multi-user.target

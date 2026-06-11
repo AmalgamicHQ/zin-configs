@@ -1,0 +1,16 @@
+[Unit]
+Description=Zin Worker Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=admin
+WorkingDirectory=/home/admin/.openclaw/workspace
+ExecStart=/usr/bin/node /home/admin/.openclaw/workspace/scripts/zin-worker-daemon.js
+Restart=on-failure
+RestartSec=10s
+StandardOutput=append:/home/admin/.openclaw/workspace/logs/zin-worker.log
+StandardError=append:/home/admin/.openclaw/workspace/logs/zin-worker.log
+
+[Install]
+WantedBy=multi-user.target

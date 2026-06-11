@@ -1,0 +1,10 @@
+[Unit]
+Description=Zin Auto-Restart Dead Builds
+
+[Service]
+Type=oneshot
+User=admin
+KillMode=process
+ExecStart=/usr/bin/node /home/admin/.openclaw/workspace/scripts/zin-autorestart.js
+StandardOutput=append:/home/admin/.openclaw/workspace/logs/zin-autorestart.log
+StandardError=append:/home/admin/.openclaw/workspace/logs/zin-autorestart.log

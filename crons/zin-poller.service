@@ -1,0 +1,10 @@
+[Unit]
+Description=Zin Notion Poller
+After=network.target
+
+[Service]
+Type=oneshot
+User=admin
+ExecStart=/usr/bin/node /home/admin/.openclaw/workspace/scripts/zin-poller.js
+StandardOutput=append:/home/admin/.openclaw/workspace/logs/zin-poller.log
+StandardError=append:/home/admin/.openclaw/workspace/logs/zin-poller.log

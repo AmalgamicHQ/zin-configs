@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ZIN // PIPELINE MONITOR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root,[data-theme="midnight"]{
+  --bg:#060910;--surface:#0c1018;--surface2:#101620;
+  --border:#1e2a3a;--border2:#2a3d55;
+  --amber:#ffb030;--green:#2bff88;--red:#ff4060;--blue:#5cb8ff;--grey:#9aa8b8;
+  --text:#e2e8f0;--dim:#5a6e82;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+[data-theme="phosphor"]{
+  --bg:#050d05;--surface:#0a140a;--surface2:#0e1a0e;
+  --border:#1b3018;--border2:#264525;
+  --amber:#4dff4d;--green:#4dff4d;--red:#ff5555;--blue:#80ffd5;--grey:#8caa8c;
+  --text:#d4f5d4;--dim:#4d7a4d;
+}
+[data-theme="synthwave"]{
+  --bg:#0a0118;--surface:#120428;--surface2:#180635;
+  --border:#2d1060;--border2:#421a8a;
+  --amber:#ff79d0;--green:#3dffc2;--red:#ff4080;--blue:#40e8f0;--grey:#a090c0;
+  --text:#ece0ff;--dim:#6a5590;
+}
+[data-theme="arctic"]{
+  --bg:#080e16;--surface:#0c1420;--surface2:#101a28;
+  --border:#1c3050;--border2:#284468;
+  --amber:#90dcff;--green:#60f090;--red:#ff7878;--blue:#a8d4ff;--grey:#88a8c0;
+  --text:#ecf4fa;--dim:#506880;
+}
+[data-theme="bloodmoon"]{
+  --bg:#0c0606;--surface:#140a0a;--surface2:#1a0f0f;
+  --border:#3a1c1c;--border2:#552a2a;
+  --amber:#ff9060;--green:#80e890;--red:#ff5060;--blue:#ffb870;--grey:#aa8888;
+  --text:#f0dada;--dim:#6a4848;
+}
+[data-theme="solarized"]{
+  --bg:#001e28;--surface:#002b36;--surface2:#04333f;
+  --border:#1a5060;--border2:#286a78;
+  --amber:#d4a000;--green:#a0b800;--red:#f04040;--blue:#40a0e8;--grey:#839496;
+  --text:#c8d8d8;--dim:#607880;
+}
+[data-theme="mecha"]{
+  --bg:#07070a;--surface:#121215;--surface2:#1a1a1e;
+  --border:#2a2a30;--border2:#40404a;
+  --amber:#ff5520;--green:#30ece8;--red:#ff4060;--blue:#30ece8;--grey:#8a8a98;
+  --text:#e8e8ec;--dim:#5a5a68;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;display:flex;flex-direction:column;}
+*::-webkit-scrollbar{width:4px;height:4px;}
+*::-webkit-scrollbar-track{background:var(--surface);}
+*::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+*::-webkit-scrollbar-thumb:hover{background:var(--dim);}
+*{scrollbar-width:thin;scrollbar-color:var(--border2) var(--surface);}
+
+header{
+  height:46px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;border-bottom:1px solid var(--border2);
+  background:var(--surface);flex-shrink:0;position:relative;overflow:visible;
+}
+header::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.012) 2px,rgba(255,255,255,.012) 4px);
+}
+.logo{font-size:14px;font-weight:700;letter-spacing:3px;color:var(--text);}
+.logo em{color:var(--amber);font-style:normal;}
+.pills{display:flex;gap:8px;align-items:center;}
+.pill{display:flex;align-items:center;gap:5px;font-size:10px;padding:3px 9px;border:1px solid var(--border2);color:var(--grey);letter-spacing:.5px;}
+.pill .dot{width:5px;height:5px;border-radius:50%;background:var(--grey);}
+.pill.active .dot{background:var(--amber);box-shadow:0 0 6px var(--amber);animation:blink 1.2s infinite;}
+.pill.ok .dot{background:var(--green);}
+.pill.err .dot{background:var(--red);}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+#clock{font-size:11px;color:var(--dim);letter-spacing:1px;font-family:var(--mono);}
+
+.layout{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:260px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-block{display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-block.top{flex:0 0 auto;max-height:50%;border-bottom:1px solid var(--border2);}
+.sidebar-block.bottom{flex:1;overflow:hidden;}
+
+.phdr{
+  padding:7px 12px;border-bottom:1px solid var(--border);
+  font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:var(--dim);display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;background:var(--surface);
+}
+.phdr .badge{color:var(--amber);font-size:10px;font-weight:700;letter-spacing:0;}
+.pbody{flex:1;overflow-y:auto;}
+
+/* NOTION TASK ITEMS */
+.nt-item{padding:9px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:4px;}
+.nt-row{display:flex;align-items:flex-start;gap:8px;}
+.nt-text{font-size:12px;line-height:1.5;flex:1;word-break:break-word;}
+.nt-item.ready .nt-text{color:var(--amber);}
+.nt-item.typing .nt-text{color:var(--dim);}
+.nt-tag{font-size:9px;letter-spacing:1px;padding:1px 5px;flex-shrink:0;margin-top:2px;border:1px solid;}
+.nt-tag.ready{color:var(--amber);border-color:rgba(245,166,35,.4);}
+.nt-tag.typing{color:var(--dim);border-color:var(--border);}
+.nt-blockid{font-size:9px;color:var(--dim);letter-spacing:.5px;padding-left:0;}
+.nt-empty{padding:24px 12px;text-align:center;color:var(--dim);font-size:11px;font-style:italic;}
+.fetch-ts{padding:5px 12px;font-size:10px;color:var(--dim);border-top:1px solid var(--border);flex-shrink:0;}
+.ps-badge{font-size:10px;font-weight:700;padding:1px 6px;border:1px solid;flex-shrink:0;margin-top:2px;font-family:var(--mono);}
+.ps-badge.ready{color:var(--green);border-color:rgba(0,230,118,.4);animation:blink 1s infinite;}
+.ps-badge.counting{color:var(--amber);border-color:rgba(245,166,35,.3);}
+
+/* LOG FILES */
+.lf-item{padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+.lf-item:hover{background:rgba(74,158,255,.04);}
+.lf-item.active{background:rgba(245,166,35,.06);border-left:2px solid var(--amber);}
+.lf-name{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lf-meta{font-size:10px;color:var(--dim);margin-top:2px;}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.queue-section{flex:0 0 45%;display:flex;flex-direction:column;border-bottom:1px solid var(--border2);overflow:hidden;}
+.log-section{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* TABLE */
+.tbl-wrap{flex:1;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);padding:7px 12px;
+  border-bottom:1px solid var(--border);text-align:left;background:var(--surface);
+  position:sticky;top:0;z-index:1;font-family:var(--sans);}
+td{padding:8px 12px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle;}
+tr.jr{cursor:pointer;transition:background .1s;}
+tr.jr:hover{background:rgba(74,158,255,.04);}
+tr.jr.sel{background:rgba(245,166,35,.06);}
+tr.jr.running{animation:rpulse 2s infinite;}
+@keyframes rpulse{0%,100%{background:rgba(245,166,35,.02);}50%{background:rgba(245,166,35,.07);}}
+tr.jr.running td:first-child{border-left:2px solid var(--amber);}
+.kill-cell{text-align:center;}
+.kill-btn{background:rgba(255,59,48,.12);color:#ff3b30;border:1px solid rgba(255,59,48,.35);border-radius:3px;padding:2px 8px;font-family:var(--mono);font-size:10px;cursor:pointer;letter-spacing:.05em;transition:background .15s;}
+.kill-btn:hover{background:rgba(255,59,48,.3);}
+
+.sb{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;
+  letter-spacing:.8px;padding:2px 8px;text-transform:uppercase;white-space:nowrap;border:1px solid;}
+.s-queued{color:var(--blue);border-color:rgba(74,158,255,.3);}
+.s-running{color:var(--amber);border-color:rgba(245,166,35,.4);}
+.s-running::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--amber);animation:blink 1s infinite;}
+.s-done{color:var(--green);border-color:rgba(0,230,118,.3);}
+.s-approved{color:var(--green);border-color:rgba(0,230,118,.3);}
+.s-failed{color:var(--red);border-color:rgba(255,61,87,.3);}
+.s-cancelled{color:var(--grey);border-color:rgba(136,146,164,.2);}
+
+.task-cell{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jid{color:var(--dim);font-size:11px;font-family:var(--mono);}
+.att{color:var(--grey);text-align:center;}
+.age-cell{color:var(--dim);font-size:11px;white-space:nowrap;}
+.err-row td{font-size:10px;color:var(--red);padding:2px 12px 7px;background:rgba(255,61,87,.03);}
+.empty-q td{color:var(--dim);text-align:center;padding:28px;font-style:italic;}
+
+/* LOG VIEWER */
+#log-viewer{flex:1;overflow-y:auto;padding:10px 14px;font-size:11.5px;line-height:1.8;background:var(--bg);}
+.ll{display:flex;gap:10px;animation:fup .15s ease;}
+@keyframes fup{from{opacity:0;transform:translateY(2px);}to{opacity:1;transform:none;}}
+.ll .ts{color:var(--dim);flex-shrink:0;font-size:10px;padding-top:2px;}
+.ll .lm{word-break:break-all;}
+.ll.l-start .lm{color:var(--amber);}
+.ll.l-done .lm{color:var(--green);}
+.ll.l-fail .lm{color:var(--red);}
+.ll.l-git .lm{color:var(--blue);}
+.ll.l-plain .lm{color:var(--grey);}
+.log-empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--dim);font-size:11px;letter-spacing:1px;}
+
+.log-hdr-file{color:var(--amber);font-size:11px;}
+.live-badge{font-size:10px;color:var(--green);display:flex;align-items:center;gap:4px;}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 1.2s infinite;}
+.rbtn{background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);
+  font-size:9px;padding:2px 7px;cursor:pointer;letter-spacing:1px;}
+.rbtn:hover{border-color:var(--amber);color:var(--amber);}
+.abtn{background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);font-size:9px;padding:2px 7px;cursor:pointer;}
+.abtn.on{border-color:var(--green);color:var(--green);}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;}
+.fbtn{background:none;border:none;border-right:1px solid var(--border);color:var(--dim);font-family:var(--mono);font-size:10px;padding:5px 12px;cursor:pointer;letter-spacing:.8px;transition:color .15s,background .15s;}
+.fbtn:hover{color:var(--text);background:rgba(255,255,255,.03);}
+.fbtn.active{color:var(--amber);border-bottom:2px solid var(--amber);background:rgba(245,166,35,.05);}
+
+/* TABS */
+.tab-btn{background:none;border:none;border-right:1px solid var(--border);border-bottom:2px solid transparent;color:var(--dim);font-family:var(--mono);font-size:10px;padding:5px 14px;cursor:pointer;letter-spacing:.8px;transition:color .15s;}
+.tab-btn.active{color:var(--amber);border-bottom:2px solid var(--amber);}
+.tab-btn:hover{color:var(--text);}
+#tab-log-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* AGENT VIEWER */
+#agent-viewer{flex:1;overflow-y:auto;padding:10px 14px;font-size:11.5px;line-height:1.8;background:var(--bg);}
+.av-msg{margin-bottom:12px;padding:8px 10px;border-left:2px solid var(--border2);}
+.av-msg.assistant{border-left-color:var(--amber);}
+.av-msg.user{border-left-color:var(--blue);opacity:.6;}
+.av-role{font-size:9px;letter-spacing:1.5px;font-weight:700;margin-bottom:4px;}
+.av-msg.assistant .av-role{color:var(--amber);}
+.av-msg.user .av-role{color:var(--blue);}
+.av-tool{padding:3px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;}
+.av-tool-name{font-size:10px;color:var(--amber);font-weight:700;white-space:nowrap;}
+.av-tool-inp{font-size:10px;color:var(--dim);word-break:break-all;}
+.av-msg .av-text{color:var(--text);white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.7;margin-top:3px;}
+
+/* STATS PANEL */
+.stat-block{padding:10px 12px;}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;}
+.stat-label{font-size:10px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;}
+.stat-val{font-size:12px;color:var(--green);font-weight:600;}
+.stat-val.err{color:var(--red);}
+.stat-divider{height:1px;background:var(--border);margin:0 12px;}
+.stat-pr{font-size:11px;color:var(--blue);word-break:break-all;padding:0 0 4px;}
+.stat-pr a{color:var(--blue);text-decoration:none;}
+.stat-pr a:hover{text-decoration:underline;}
+.stat-branch{font-size:11px;color:var(--amber);font-family:var(--mono);padding:0 0 4px;}
+.svc-row{display:flex;justify-content:space-between;padding:2px 0;font-size:10px;}
+.svc-name{color:var(--dim);}
+.svc-ok{color:var(--green);}
+.svc-err{color:var(--red);}
+
+/* TOP TABS (Queue/Builds/Services/Deploy) */
+.top-tabs{display:flex;gap:0;border-bottom:1px solid var(--border2);background:var(--surface);flex-shrink:0;}
+.top-tab{background:none;border:none;border-right:1px solid var(--border);border-bottom:2px solid transparent;
+  color:var(--dim);font-family:var(--mono);font-size:10px;padding:6px 14px;cursor:pointer;letter-spacing:.8px;transition:color .15s;}
+.top-tab.active{color:var(--amber);border-bottom:2px solid var(--amber);background:rgba(245,166,35,.04);}
+.top-tab:hover{color:var(--text);}
+.top-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* BUILDS TABLE */
+.build-row{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);gap:10px;font-size:12px;}
+.build-row:hover{background:rgba(74,158,255,.04);}
+.build-url{color:var(--blue);text-decoration:none;font-size:11px;}
+.build-url:hover{text-decoration:underline;}
+.build-actions{display:flex;gap:6px;margin-left:auto;}
+.act-btn{background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);font-size:9px;
+  padding:2px 8px;cursor:pointer;letter-spacing:.5px;transition:all .15s;}
+.act-btn:hover{border-color:var(--amber);color:var(--amber);}
+.act-btn.danger{border-color:rgba(255,61,87,.3);color:var(--red);}
+.act-btn.danger:hover{background:rgba(255,61,87,.1);border-color:var(--red);}
+.act-btn.approve{border-color:rgba(0,230,118,.3);color:var(--green);}
+.act-btn.approve:hover{background:rgba(0,230,118,.1);border-color:var(--green);}
+.health-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;}
+.health-dot.ok{background:var(--green);box-shadow:0 0 4px var(--green);}
+.health-dot.dead{background:var(--red);box-shadow:0 0 4px var(--red);animation:blink .8s infinite;}
+.health-dot.unknown{background:var(--grey);}
+.build-events{padding:8px 12px;border-top:1px solid var(--border);font-size:10px;color:var(--dim);max-height:120px;overflow-y:auto;}
+.build-events div{padding:2px 0;border-bottom:1px solid var(--border);}
+.build-events .ev-dead{color:var(--red);}
+.build-events .ev-restart{color:var(--green);}
+
+/* SERVICE CARDS */
+.svc-card{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.svc-card:hover{background:rgba(74,158,255,.03);}
+.svc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.svc-dot.active{background:var(--green);box-shadow:0 0 6px var(--green);}
+.svc-dot.inactive{background:var(--grey);}
+.svc-dot.failed{background:var(--red);box-shadow:0 0 6px var(--red);}
+.svc-dot.activating{background:var(--amber);animation:blink 1s infinite;}
+.svc-info{flex:1;}
+.svc-card-name{font-size:12px;color:var(--text);font-weight:600;}
+.svc-card-meta{font-size:10px;color:var(--dim);margin-top:2px;}
+.svc-btns{display:flex;gap:4px;}
+
+/* DEPLOY PANEL */
+.deploy-panel{padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;flex:1;}
+.deploy-btn{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.4);color:var(--green);
+  font-family:var(--mono);font-size:12px;padding:10px 20px;cursor:pointer;letter-spacing:1px;
+  transition:all .15s;align-self:flex-start;width:100%;}
+.deploy-btn:hover{background:rgba(0,230,118,.15);border-color:var(--green);}
+.deploy-btn:disabled{opacity:.4;cursor:not-allowed;}
+.deploy-card{background:var(--surface2);border:1px solid var(--border2);padding:12px 14px;}
+.deploy-card-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.deploy-card-dot{width:8px;height:8px;border-radius:50%;background:var(--grey);}
+.deploy-card-dot.live{background:var(--green);box-shadow:0 0 8px var(--green);}
+.deploy-card-dot.down{background:var(--red);box-shadow:0 0 8px var(--red);}
+.deploy-card-dot.deploying{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:blink 1s infinite;}
+.deploy-card-label{font-size:10px;font-weight:600;letter-spacing:2px;color:var(--text);}
+.deploy-card-link{margin-left:auto;font-size:10px;color:var(--blue);text-decoration:none;letter-spacing:.5px;border:1px solid var(--border2);padding:2px 8px;}
+.deploy-card-link:hover{border-color:var(--blue);background:rgba(92,184,255,.08);}
+.deploy-card-body{display:flex;flex-direction:column;gap:6px;}
+.deploy-card-row{display:flex;align-items:baseline;gap:10px;}
+.dcr-label{font-size:9px;color:var(--dim);letter-spacing:1px;min-width:60px;flex-shrink:0;}
+.dcr-val{font-size:11px;color:var(--text);}
+.dcr-msg{color:var(--dim);font-size:10px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.deploy-progress{background:var(--surface2);border:1px solid var(--amber);padding:12px 14px;}
+.deploy-progress-hdr{font-size:10px;font-weight:600;letter-spacing:2px;color:var(--amber);margin-bottom:8px;display:flex;justify-content:space-between;}
+.dp-elapsed{font-weight:400;color:var(--dim);letter-spacing:0;}
+.deploy-phases{display:flex;align-items:center;gap:4px;margin-bottom:8px;flex-wrap:wrap;}
+.dp-phase{font-size:9px;letter-spacing:1px;color:var(--dim);padding:2px 6px;border:1px solid var(--border);transition:all .2s;}
+.dp-phase.active{color:var(--amber);border-color:var(--amber);background:rgba(255,176,48,.08);animation:blink 1.2s infinite;}
+.dp-phase.done{color:var(--green);border-color:var(--green);background:rgba(43,255,136,.06);}
+.dp-phase.failed{color:var(--red);border-color:var(--red);background:rgba(255,64,96,.08);}
+.dp-arrow{color:var(--border2);font-size:9px;}
+.deploy-progress-bar{height:3px;background:var(--border);overflow:hidden;margin-bottom:8px;}
+.deploy-progress-fill{height:100%;background:var(--amber);transition:width .4s ease;width:0%;}
+.deploy-progress.success .deploy-progress-fill{background:var(--green);}
+.deploy-progress.failed .deploy-progress-fill{background:var(--red);}
+.deploy-log{max-height:180px;overflow-y:auto;font-size:10px;line-height:1.7;color:var(--dim);background:var(--bg);border:1px solid var(--border);padding:8px;font-family:var(--mono);}
+.deploy-log div{white-space:pre-wrap;word-break:break-all;}
+.deploy-log .dl-err{color:var(--red);}
+.deploy-log .dl-ok{color:var(--green);}
+.deploy-log .dl-phase{color:var(--amber);font-weight:600;}
+
+/* ENQUEUE MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:flex;align-items:center;justify-content:center;}
+.modal{background:var(--surface);border:1px solid var(--border2);padding:20px;width:400px;max-width:90vw;}
+.modal h3{font-size:12px;letter-spacing:2px;color:var(--amber);margin-bottom:12px;font-weight:600;}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--mono);font-size:12px;padding:8px 10px;margin-bottom:12px;}
+.modal input:focus{outline:none;border-color:var(--amber);}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+.modal-btn{background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);
+  font-size:10px;padding:5px 12px;cursor:pointer;}
+.modal-btn.primary{border-color:var(--amber);color:var(--amber);}
+.modal-btn.danger{border-color:var(--red);color:var(--red);}
+.modal-btn:hover{background:rgba(255,255,255,.05);}
+.modal p{font-size:12px;color:var(--text);line-height:1.6;margin-bottom:14px;white-space:pre-line;}
+.modal .modal-sub{font-size:10px;color:var(--dim);margin-top:-8px;margin-bottom:14px;}
+
+/* RETRY/CANCEL BTNS */
+.retry-btn{background:rgba(74,158,255,.1);color:var(--blue);border:1px solid rgba(74,158,255,.35);border-radius:3px;padding:2px 8px;font-family:var(--mono);font-size:10px;cursor:pointer;}
+.retry-btn:hover{background:rgba(74,158,255,.25);}
+.cancel-btn{background:rgba(136,146,164,.1);color:var(--grey);border:1px solid rgba(136,146,164,.3);border-radius:3px;padding:2px 8px;font-family:var(--mono);font-size:10px;cursor:pointer;}
+.cancel-btn:hover{background:rgba(136,146,164,.2);}
+
+/* QUICK STATS BAR */
+.quick-stats{height:28px;display:flex;align-items:center;gap:0;border-bottom:1px solid var(--border);background:var(--surface2);flex-shrink:0;padding:0 20px;}
+.qs-item{display:flex;align-items:center;gap:5px;padding:0 14px;border-right:1px solid var(--border);}
+.qs-item:last-child{border-right:none;}
+.qs-val{font-size:12px;font-weight:700;color:var(--amber);}
+.qs-label{font-size:9px;color:var(--dim);letter-spacing:1px;}
+
+/* IMPACT BANNER */
+.impact-banner{padding:6px 20px;font-size:11px;display:flex;gap:12px;flex-wrap:wrap;background:rgba(255,61,87,.06);border-bottom:1px solid rgba(255,61,87,.3);flex-shrink:0;}
+.impact-item{display:flex;align-items:center;gap:6px;}
+.impact-item.critical{color:var(--red);}
+.impact-item.warning{color:var(--amber);}
+
+/* DURATION COLUMN */
+.dur-cell{color:var(--dim);font-size:11px;white-space:nowrap;}
+.dur-slow{color:var(--amber);}
+.dur-critical{color:var(--red);}
+
+/* BUILD LINK BADGE */
+.build-link{font-size:9px;padding:1px 4px;margin-left:4px;cursor:pointer;border:1px solid;display:inline-block;vertical-align:middle;}
+.build-link.bl-live{color:var(--green);border-color:rgba(0,230,118,.3);}
+.build-link.bl-building{color:var(--amber);border-color:rgba(245,166,35,.3);animation:blink 1s infinite;}
+.build-link.bl-failed{color:var(--red);border-color:rgba(255,61,87,.3);}
+.build-link.bl-stopped,.build-link.bl-removed,.build-link.bl-approved{color:var(--grey);border-color:rgba(136,146,164,.2);}
+
+/* ERROR EXPANSION */
+.err-row td{font-size:10px;color:var(--red);padding:2px 12px 7px;background:rgba(255,61,87,.03);cursor:pointer;}
+.err-row.expanded td{white-space:pre-wrap;max-height:300px;overflow-y:auto;padding:8px 12px;line-height:1.6;}
+.err-type-lint{border-left:3px solid var(--amber);}
+.err-type-typescript{border-left:3px solid #9d7aff;}
+.err-type-timeout{border-left:3px solid var(--blue);}
+.err-type-crash{border-left:3px solid var(--red);}
+.err-expand-btn{color:var(--dim);font-size:9px;margin-left:6px;letter-spacing:.5px;}
+.err-expand-btn:hover{color:var(--amber);}
+
+/* STALE BADGE */
+.stale-badge{font-size:9px;color:var(--red);border:1px solid rgba(255,61,87,.3);padding:1px 5px;margin-left:6px;animation:blink .8s infinite;letter-spacing:.5px;}
+
+/* BUILD TIME */
+.build-time{font-size:10px;color:var(--dim);min-width:50px;}
+.build-time-slow{color:var(--amber);}
+.build-time-critical{color:var(--red);font-weight:600;}
+
+/* BUILD PROGRESS */
+.build-progress{position:relative;height:16px;background:var(--border);width:120px;overflow:hidden;display:inline-block;vertical-align:middle;}
+.build-progress-bar{height:100%;background:rgba(245,166,35,.3);transition:width 1s linear;}
+.build-progress-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--amber);letter-spacing:.5px;}
+
+/* TIMELINE CHART */
+.timeline-chart{display:flex;align-items:flex-end;gap:3px;height:40px;padding:4px 0;}
+.tl-bar{display:flex;flex-direction:column-reverse;gap:1px;flex:1;height:100%;align-items:stretch;}
+.tl-seg{min-height:1px;}
+.tl-seg.done{background:var(--green);}
+.tl-seg.failed{background:var(--red);}
+.tl-day{font-size:8px;color:var(--dim);text-align:center;margin-top:3px;}
+
+/* TASK GROUPING */
+.task-group-sub td{padding-left:24px;opacity:.7;}
+.task-group-sub td:first-child{border-left:2px solid var(--border2);}
+.attempt-badge{font-size:9px;color:var(--dim);letter-spacing:.5px;}
+
+/* EVENT FEED */
+.event-feed{max-height:150px;overflow-y:auto;border-top:1px solid var(--border);padding:8px 12px;}
+.event-item{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:10px;}
+.ev-time{color:var(--dim);min-width:55px;font-family:var(--mono);}
+.ev-icon{flex-shrink:0;font-size:11px;}
+.event-item.ev-dead .ev-msg{color:var(--red);}
+.event-item.ev-restarted .ev-msg{color:var(--green);}
+.event-item.ev-failed_restart .ev-msg{color:var(--red);font-weight:600;}
+
+/* THEME PICKER */
+.theme-toggle{position:relative;}
+.theme-btn{background:none;border:1px solid var(--border2);color:var(--dim);font-family:var(--mono);font-size:9px;padding:3px 8px;cursor:pointer;letter-spacing:.5px;transition:color .15s,border-color .15s;}
+.theme-btn:hover{border-color:var(--amber);color:var(--amber);}
+.theme-menu{position:absolute;top:100%;right:0;margin-top:6px;background:var(--surface);border:1px solid var(--border2);z-index:999;min-width:140px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5);}
+.theme-menu.open{display:block;}
+.theme-opt{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;font-size:10px;color:var(--grey);letter-spacing:.5px;transition:background .1s,color .1s;}
+.theme-opt:hover{background:rgba(255,255,255,.04);color:var(--text);}
+.theme-opt.active{color:var(--amber);background:rgba(245,166,35,.05);}
+.theme-swatch{width:10px;height:10px;border-radius:2px;border:1px solid rgba(255,255,255,.1);}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ZIN <em>//</em> PIPELINE MONITOR</div>
+  <div class="pills">
+    <div class="pill" id="pp"><div class="dot"></div><span id="pp-txt">IDLE</span></div>
+    <div class="pill ok" id="pq"><div class="dot"></div><span id="pq-txt">0 QUEUED</span></div>
+    <div class="pill" id="pl"><div class="dot"></div><span id="pl-txt">NO RUNS YET</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div id="clock">--:--:-- UTC</div>
+    <div class="theme-toggle">
+      <button class="theme-btn" onclick="toggleThemeMenu()">THEME</button>
+      <div class="theme-menu" id="theme-menu">
+        <div class="theme-opt active" data-theme="midnight" onclick="setTheme('midnight')"><div class="theme-swatch" style="background:#f5a623"></div>MIDNIGHT</div>
+        <div class="theme-opt" data-theme="phosphor" onclick="setTheme('phosphor')"><div class="theme-swatch" style="background:#33ff33"></div>PHOSPHOR</div>
+        <div class="theme-opt" data-theme="synthwave" onclick="setTheme('synthwave')"><div class="theme-swatch" style="background:#ff6ec7"></div>SYNTHWAVE</div>
+        <div class="theme-opt" data-theme="arctic" onclick="setTheme('arctic')"><div class="theme-swatch" style="background:#7dd3fc"></div>ARCTIC</div>
+        <div class="theme-opt" data-theme="bloodmoon" onclick="setTheme('bloodmoon')"><div class="theme-swatch" style="background:#ff7b47"></div>BLOODMOON</div>
+        <div class="theme-opt" data-theme="solarized" onclick="setTheme('solarized')"><div class="theme-swatch" style="background:#b58900"></div>SOLARIZED</div>
+        <div class="theme-opt" data-theme="mecha" onclick="setTheme('mecha')"><div class="theme-swatch" style="background:#FF4500"></div>MECHA</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="quick-stats" id="quick-stats">
+  <div class="qs-item"><span class="qs-val" id="qs-active">0</span><span class="qs-label">ACTIVE</span></div>
+  <div class="qs-item"><span class="qs-val" id="qs-avg">—</span><span class="qs-label">AVG TIME</span></div>
+  <div class="qs-item"><span class="qs-val" id="qs-builds">0</span><span class="qs-label">BUILDS</span></div>
+  <div class="qs-item"><span class="qs-val" id="qs-deploy">—</span><span class="qs-label">LAST DEPLOY</span></div>
+  <div class="qs-item"><span class="qs-val" id="qs-today">0</span><span class="qs-label">TODAY</span></div>
+</div>
+<div class="impact-banner" id="impact-banner" style="display:none"></div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <!-- Notion Tasks -->
+    <div class="sidebar-block top">
+      <div class="phdr">
+        Notion Tasks
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="badge" id="nt-count">0</span>
+          <button class="rbtn" onclick="loadNotionTasks()">↺</button>
+        </div>
+      </div>
+      <div class="pbody" id="nt-list"><div class="nt-empty">fetching...</div></div>
+      <div class="fetch-ts" id="nt-ts"></div>
+    </div>
+    <!-- Stats Panel -->
+    <div class="sidebar-block bottom">
+      <div class="phdr">PIPELINE STATS</div>
+      <div class="pbody">
+        <div class="stat-block">
+          <div class="stat-row"><span class="stat-label">TODAY</span><span class="stat-val" id="st-today">-</span></div>
+          <div class="stat-row"><span class="stat-label">TOTAL DONE</span><span class="stat-val" id="st-done">-</span></div>
+          <div class="stat-row"><span class="stat-label">FAILED</span><span class="stat-val err" id="st-failed">-</span></div>
+          <div class="stat-row"><span class="stat-label">SUCCESS RATE</span><span class="stat-val" id="st-rate">-</span></div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-block">
+          <div class="stat-label" style="margin-bottom:6px">7-DAY ACTIVITY</div>
+          <div id="st-timeline" class="timeline-chart"></div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-block">
+          <div class="stat-row"><span class="stat-label">AVG WAIT</span><span class="stat-val" id="st-avg-wait" style="color:var(--dim)">—</span></div>
+          <div class="stat-row"><span class="stat-label">AVG EXEC</span><span class="stat-val" id="st-avg-exec" style="color:var(--dim)">—</span></div>
+          <div class="stat-row"><span class="stat-label">MEDIAN</span><span class="stat-val" id="st-median-total" style="color:var(--dim)">—</span></div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-block">
+          <div class="stat-label" style="margin-bottom:6px">LAST PR</div>
+          <div id="st-pr" class="stat-pr">—</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-block">
+          <div class="stat-label" style="margin-bottom:6px">GIT BRANCH</div>
+          <div id="st-branch" class="stat-branch">—</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-block">
+          <div class="stat-label" style="margin-bottom:6px">SERVICES</div>
+          <div id="st-services"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- Top Tabs -->
+    <div class="top-tabs">
+      <button class="top-tab active" data-top="queue" onclick="switchTopTab('queue')">QUEUE</button>
+      <button class="top-tab" data-top="builds" onclick="switchTopTab('builds')">BUILDS</button>
+      <button class="top-tab" data-top="worktrees" onclick="switchTopTab('worktrees')">WORKTREES</button>
+      <button class="top-tab" data-top="services" onclick="switchTopTab('services')">SERVICES</button>
+      <button class="top-tab" data-top="deploy" onclick="switchTopTab('deploy')">DEPLOY</button>
+    </div>
+
+    <!-- Queue Panel -->
+    <div class="queue-section top-panel" id="panel-queue">
+      <div class="phdr">
+        Task Queue
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="badge" id="q-count">0</span>
+          <button class="rbtn" onclick="showEnqueueModal()">+ NEW</button>
+          <button class="rbtn" onclick="loadQueue()">↺</button>
+        </div>
+      </div>
+      <div class="filter-bar" id="filter-bar">
+        <button class="fbtn active" data-filter="active" onclick="setFilter('active')">ACTIVE</button>
+        <button class="fbtn" data-filter="all" onclick="setFilter('all')">ALL</button>
+        <button class="fbtn" data-filter="done" onclick="setFilter('done')">DONE</button>
+        <button class="fbtn" data-filter="failed" onclick="setFilter('failed')">FAILED</button>
+        <button class="fbtn" data-filter="cancelled" onclick="setFilter('cancelled')">CANCELLED</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>STATUS</th><th>JOB</th><th>TASK</th><th style="text-align:center">TRIES</th><th>DURATION</th><th>AGE</th><th>ACTIONS</th>
+          </tr></thead>
+          <tbody id="q-tbody"><tr class="empty-q"><td colspan="7">queue is empty</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Builds Panel -->
+    <div class="queue-section top-panel" id="panel-builds" style="display:none">
+      <div class="phdr">
+        Preview Builds
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="badge" id="b-count">0</span>
+          <button class="rbtn" onclick="showTriggerBuildModal()">+ BUILD</button>
+          <button class="rbtn" onclick="loadBuilds()">↺</button>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="builds-list">
+        <div class="nt-empty">loading...</div>
+      </div>
+    </div>
+
+    <!-- Worktrees Panel -->
+    <div class="queue-section top-panel" id="panel-worktrees" style="display:none">
+      <div class="phdr">
+        Git Worktrees
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="badge" id="wt-count">0</span>
+          <button class="rbtn" onclick="loadWorktrees()">↺</button>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="worktrees-list">
+        <div class="nt-empty">loading...</div>
+      </div>
+    </div>
+
+    <!-- Services Panel -->
+    <div class="queue-section top-panel" id="panel-services" style="display:none">
+      <div class="phdr">Services &amp; Timers</div>
+      <div class="tbl-wrap" id="services-list">
+        <div class="nt-empty">loading...</div>
+      </div>
+    </div>
+
+    <!-- Deploy Panel -->
+    <div class="queue-section top-panel" id="panel-deploy" style="display:none">
+      <div class="phdr">Production Deploy</div>
+      <div class="deploy-panel">
+        <!-- Live status card -->
+        <div id="deploy-live-card" class="deploy-card">
+          <div class="deploy-card-hdr">
+            <span class="deploy-card-dot" id="deploy-dot"></span>
+            <span class="deploy-card-label">LIVE ON /</span>
+            <a id="deploy-link" href="/" target="_blank" class="deploy-card-link">OPEN ↗</a>
+          </div>
+          <div class="deploy-card-body">
+            <div class="deploy-card-row"><span class="dcr-label">BRANCH</span><span class="dcr-val" id="dc-branch">—</span></div>
+            <div class="deploy-card-row"><span class="dcr-label">COMMIT</span><span class="dcr-val" id="dc-commit">—</span></div>
+            <div class="deploy-card-row"><span class="dcr-label">MESSAGE</span><span class="dcr-val dcr-msg" id="dc-msg">—</span></div>
+            <div class="deploy-card-row"><span class="dcr-label">UPTIME</span><span class="dcr-val" id="dc-uptime">—</span></div>
+            <div class="deploy-card-row"><span class="dcr-label">SERVICE</span><span class="dcr-val" id="dc-service">—</span></div>
+          </div>
+        </div>
+        <!-- Build progress (shown during deploy) -->
+        <div id="deploy-progress" class="deploy-progress" style="display:none">
+          <div class="deploy-progress-hdr"><span id="dp-title">DEPLOYING...</span><span style="display:flex;gap:8px;align-items:center"><button onclick="selectLogFile('zin-deploy-manual.log');switchTab('log')" style="font-size:9px;background:none;border:1px solid var(--border2);color:var(--dim);padding:2px 6px;cursor:pointer;font-family:var(--mono)">FULL LOG</button><span class="dp-elapsed" id="dp-elapsed"></span></span></div>
+          <div class="deploy-phases" id="deploy-phases">
+            <span class="dp-phase" data-phase="checkout">CHECKOUT</span>
+            <span class="dp-arrow">→</span>
+            <span class="dp-phase" data-phase="install">INSTALL</span>
+            <span class="dp-arrow">→</span>
+            <span class="dp-phase" data-phase="build">BUILD</span>
+            <span class="dp-arrow">→</span>
+            <span class="dp-phase" data-phase="restart">RESTART</span>
+            <span class="dp-arrow">→</span>
+            <span class="dp-phase" data-phase="verify">VERIFY</span>
+          </div>
+          <div class="deploy-progress-bar"><div class="deploy-progress-fill" id="deploy-progress-fill"></div></div>
+          <div class="deploy-log" id="deploy-log"></div>
+        </div>
+        <!-- Deploy controls -->
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+          <div style="font-size:10px;color:var(--dim);margin-bottom:8px;letter-spacing:.5px">DEPLOY A DIFFERENT BRANCH</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <select id="deploy-branch-select" style="flex:1;background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;padding:6px 8px;outline:none;">
+              <option value="">Loading branches...</option>
+            </select>
+            <button onclick="loadDeployBranches()" style="background:none;border:1px solid var(--border2);color:var(--dim);font-size:10px;padding:5px 8px;cursor:pointer;font-family:var(--mono);">↻</button>
+          </div>
+          <button class="deploy-btn" id="deploy-btn" onclick="triggerDeploy()" style="margin-top:10px">DEPLOY BRANCH TO /</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Log Viewer -->
+    <div class="log-section">
+      <div class="phdr">
+        <div style="display:flex;gap:0">
+          <button class="tab-btn active" id="tab-log" onclick="switchTab('log')">LOG</button>
+          <button class="tab-btn" id="tab-agent" onclick="switchTab('agent')">AGENT THINKING</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="log-hdr-file" id="log-file-name" style="font-size:11px;color:var(--amber)">select a job</span>
+          <span class="live-badge" id="live-badge" style="display:none"><span class="live-dot"></span>LIVE</span>
+          <button class="abtn on" id="abtn" onclick="toggleAS()">AUTO↓</button>
+        </div>
+      </div>
+      <div id="tab-log-panel">
+        <div id="log-viewer"><div class="log-empty">// select a job row or log file to stream</div></div>
+      </div>
+      <div id="tab-agent-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+        <div id="agent-viewer"><div class="log-empty">// streaming worker session...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='/zin';
+let jobs=[], autoScroll=true, selJobId=null, qSSE=null, logSSE=null, agentSSE=null, selLogName=null, activeFilter='active', activeTab='log', activeTopTab='queue';
+let buildStatusMap={}, metricsData=null;
+
+function fmtDur(ms){if(!ms||ms<0)return'—';if(ms<60000)return Math.round(ms/1000)+'s';if(ms<3600000)return Math.floor(ms/60000)+'m'+Math.round((ms%60000)/1000)+'s';return Math.floor(ms/3600000)+'h'+Math.floor((ms%3600000)/60000)+'m';}
+function errorType(err){if(/eslint|lint/i.test(err))return'lint';if(/typescript|type error|TS\d+/i.test(err))return'typescript';if(/timeout|ETIMEDOUT/i.test(err))return'timeout';if(/crash|SIGKILL|SIGTERM|OOM/i.test(err))return'crash';return'generic';}
+
+function confirmModal({title,message,sub,confirmText,danger}={}){
+  return new Promise(resolve=>{
+    const overlay=document.createElement('div');
+    overlay.className='modal-overlay';
+    const btnClass=danger?'modal-btn danger':'modal-btn primary';
+    overlay.innerHTML=`<div class="modal">
+      <h3>${title||'CONFIRM'}</h3>
+      <p>${message||'Are you sure?'}</p>
+      ${sub?`<div class="modal-sub">${sub}</div>`:''}
+      <div class="modal-btns">
+        <button class="modal-btn" id="cm-cancel">CANCEL</button>
+        <button class="${btnClass}" id="cm-confirm">${confirmText||'CONFIRM'}</button>
+      </div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#cm-cancel').onclick=()=>{overlay.remove();resolve(false);};
+    overlay.querySelector('#cm-confirm').onclick=()=>{overlay.remove();resolve(true);};
+    overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();resolve(false);}});
+    overlay.querySelector('#cm-confirm').focus();
+  });
+}
+
+// Clock
+setInterval(()=>{
+  document.getElementById('clock').textContent=new Date().toISOString().substring(11,19)+' UTC';
+},1000);
+
+// ── Queue ─────────────────────────────────────────────────────────────────
+function startQueueStream(){
+  if(qSSE)qSSE.close();
+  qSSE=new EventSource(`${API}/api/queue/stream`);
+  qSSE.onmessage=e=>{try{jobs=JSON.parse(e.data);renderQueue();updateHeader();}catch{}};
+}
+function loadQueue(){
+  fetch(`${API}/api/queue`).then(r=>r.json()).then(d=>{jobs=d;renderQueue();updateHeader();}).catch(()=>{});
+}
+function setFilter(f){
+  activeFilter=f;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));
+  renderQueue();
+}
+function filteredJobs(){
+  if(activeFilter==='all') return jobs;
+  if(activeFilter==='active') return jobs.filter(j=>j.status==='queued'||j.status==='running');
+  return jobs.filter(j=>j.status===activeFilter);
+}
+function switchTab(t){
+  activeTab=t;
+  document.getElementById('tab-log').classList.toggle('active',t==='log');
+  document.getElementById('tab-agent').classList.toggle('active',t==='agent');
+  document.getElementById('tab-log-panel').style.display=t==='log'?'flex':'none';
+  document.getElementById('tab-agent-panel').style.display=t==='agent'?'flex':'none';
+}
+function renderQueue(){
+  const tb=document.getElementById('q-tbody');
+  document.getElementById('q-count').textContent=jobs.length;
+  const visible=filteredJobs();
+  if(!visible.length){tb.innerHTML=`<tr class="empty-q"><td colspan="7">no ${activeFilter} jobs</td></tr>`;return;}
+  const order={running:0,queued:1,failed:2,cancelled:3,done:4};
+  const sorted=[...visible].sort((a,b)=>(order[a.status]??5)-(order[b.status]??5));
+  // Task grouping
+  const groups={};
+  sorted.forEach(j=>{if(!groups[j.taskId])groups[j.taskId]=[];groups[j.taskId].push(j);});
+  tb.innerHTML=sorted.map(j=>{
+    let actions='—';
+    if(j.status==='running'||j.status==='queued'){
+      actions=`<button class="kill-btn" onclick="killJob('${j.jobId}','${esc(j.taskText||'')}')">KILL</button>`;
+      if(j.status==='queued') actions+=` <button class="cancel-btn" onclick="cancelJob('${j.taskId}')">CANCEL</button>`;
+    } else if(j.status==='failed'){
+      actions=`<button class="retry-btn" onclick="retryJob('${j.taskId}')">RETRY</button> <button class="kill-btn" onclick="killJob('${j.jobId}','${esc(j.taskText||'')}')">KILL</button>`;
+    }
+    // Duration
+    const waitMs=j.startedAt&&j.enqueuedAt?j.startedAt-j.enqueuedAt:0;
+    const execMs=j.doneAt&&j.startedAt?j.doneAt-j.startedAt:0;
+    const totalMs=waitMs+execMs;
+    const durClass=totalMs>600000?'dur-critical':totalMs>300000?'dur-slow':'';
+    const durText=j.startedAt?(j.doneAt?`▸${fmtDur(waitMs)} +${fmtDur(execMs)}`:`▸${fmtDur(Date.now()-j.startedAt)}`):'—';
+    // Build link
+    const bs=buildStatusMap[j.jobId];
+    const buildBadge=j.status==='done'&&bs?`<span class="build-link bl-${bs.buildStatus}" onclick="event.stopPropagation();switchTopTab('builds')" title="Build: ${bs.buildStatus}">B</span>`:'';
+    // Stale detection
+    const isStale=j.status==='running'&&j.startedAt&&(Date.now()-j.startedAt>600000);
+    const staleBadge=isStale?`<span class="stale-badge">STALE ${fmtDur(Date.now()-j.startedAt)}</span>`:'';
+    // Task grouping badge
+    const grp=groups[j.taskId];
+    const grpIdx=grp?grp.indexOf(j)+1:1;
+    const grpTotal=grp?grp.length:1;
+    const attemptStr=grpTotal>1?`<span class="attempt-badge">${grpIdx}/${grpTotal}</span>`:j.attempts+(j.attempts>=2?'<span style="color:var(--red)">!</span>':'');
+    // Error type
+    const errTypeCls=j.error?'err-type-'+errorType(j.error):'';
+    return `
+    <tr class="jr ${j.status} ${selJobId===j.jobId?'sel':''}" onclick="selectJob('${j.jobId}','${esc(j.logFile||'')}','${esc(j.taskText||'')}')">
+      <td><span class="sb s-${j.status}">${j.status.toUpperCase()}</span>${buildBadge}${staleBadge}</td>
+      <td class="jid">${j.jobId.substring(0,8)}</td>
+      <td class="task-cell" title="${esc(j.taskText||'')}">${esc(j.taskText||'—')}</td>
+      <td class="att">${attemptStr}</td>
+      <td class="dur-cell ${durClass}">${durText}</td>
+      <td class="age-cell">${age(j.doneAt||j.startedAt||j.enqueuedAt)}</td>
+      <td class="kill-cell" onclick="event.stopPropagation()">${actions}</td>
+    </tr>
+    ${j.error?`<tr class="err-row ${errTypeCls}" id="err-row-${j.jobId}" onclick="toggleError('${j.jobId}')"><td></td><td colspan="6"><span class="err-preview">${esc(j.error.substring(0,80))}${j.error.length>80?'...':''}</span>${j.error.length>80?'<span class="err-expand-btn">EXPAND</span>':''}<span class="err-full" style="display:none">${esc(j.error)}</span></td></tr>`:''}`;
+  }).join('');
+}
+function toggleError(jobId){
+  const row=document.getElementById('err-row-'+jobId);
+  if(!row)return;
+  row.classList.toggle('expanded');
+  const preview=row.querySelector('.err-preview');
+  const full=row.querySelector('.err-full');
+  const btn=row.querySelector('.err-expand-btn');
+  if(row.classList.contains('expanded')){
+    if(preview)preview.style.display='none';
+    if(full)full.style.display='inline';
+    if(btn)btn.textContent='COLLAPSE';
+  } else {
+    if(preview)preview.style.display='inline';
+    if(full)full.style.display='none';
+    if(btn)btn.textContent='EXPAND';
+  }
+}
+function updateHeader(){
+  const running=jobs.filter(j=>j.status==='running').length;
+  const queued=jobs.filter(j=>j.status==='queued').length;
+  const pp=document.getElementById('pp');
+  pp.className='pill '+(running?'active':'ok');
+  document.getElementById('pp-txt').textContent=running?`RUNNING (${running})`:'IDLE';
+  document.getElementById('pq-txt').textContent=queued+' QUEUED';
+  const last=[...jobs].filter(j=>j.doneAt).sort((a,b)=>b.doneAt-a.doneAt)[0];
+  if(last){
+    document.getElementById('pl-txt').textContent='LAST: '+age(last.doneAt);
+    document.getElementById('pl').className='pill '+(last.status==='done'?'ok':'err');
+  }
+}
+
+// ── Agent Thinking Stream ───────────────────────────────────────────────────
+function startAgentStream(){
+  if(agentSSE) agentSSE.close();
+  const viewer=document.getElementById('agent-viewer');
+  viewer.innerHTML='';
+  agentSSE=new EventSource(`${API}/api/worker-session/stream`);
+  agentSSE.onmessage=e=>{
+    try{
+      const d=JSON.parse(e.data);
+      if(d.type==='init'){
+        viewer.innerHTML='';
+        d.messages.forEach(m=>appendAgentMsg(viewer,m.role,m.text,m.toolCalls,m.ts));
+      } else if(d.type==='msg'){
+        appendAgentMsg(viewer,d.role,d.text,d.toolCalls,d.ts);
+      }
+    }catch{}
+  };
+}
+function appendAgentMsg(viewer,role,text,toolCalls,ts){
+  const div=document.createElement('div');
+  div.className='av-msg '+role;
+  const time=ts?new Date(ts).toISOString().substring(11,19):'';
+  let inner=`<div class="av-role">${role.toUpperCase()} <span style="color:var(--dim);font-weight:400">${time}</span></div>`;
+  if(toolCalls&&toolCalls.length){
+    toolCalls.forEach(t=>{
+      const inp=JSON.stringify(t.input||{});
+      inner+=`<div class="av-tool"><span class="av-tool-name">▶ ${esc(t.name)}</span><span class="av-tool-inp">${esc(inp.substring(0,120))}${inp.length>120?'…':''}</span></div>`;
+    });
+  }
+  if(text) inner+=`<div class="av-text">${esc(text)}</div>`;
+  div.innerHTML=inner;
+  viewer.appendChild(div);
+  if(autoScroll) viewer.scrollTop=viewer.scrollHeight;
+}
+// ── Log Viewer ────────────────────────────────────────────────────────────
+async function killJob(jobId, taskText){
+  const ok=await confirmModal({title:'KILL JOB',message:`Kill job ${jobId.substring(0,8)}?`,sub:`"${taskText.substring(0,60)}"`,confirmText:'KILL',danger:true});
+  if(!ok) return;
+  try{
+    const r = await fetch(`${API}/api/queue/kill`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:jobId})});
+    const d = await r.json();
+    if(d.ok){
+      showToast(`✕ Killed: ${taskText.substring(0,40)}`);
+    } else {
+      showToast(`Error: ${d.error||'unknown'}`, true);
+    }
+  } catch(e){ showToast('Kill failed: '+e.message, true); }
+}
+function showToast(msg, isErr){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:24px;right:24px;background:#1c2333;border:1px solid #243044;color:#c9d1d9;font-family:IBM Plex Mono,monospace;font-size:12px;padding:10px 16px;border-radius:4px;z-index:999;transition:opacity .3s;';document.body.appendChild(t);}
+  t.textContent=msg;
+  t.style.borderColor=isErr?'rgba(255,59,48,.5)':'rgba(0,230,118,.4)';
+  t.style.opacity='1';
+  clearTimeout(t._to);
+  t._to=setTimeout(()=>t.style.opacity='0',3000);
+}
+function selectJob(jobId,logFile,taskText){
+  selJobId=jobId; selLogName=null;
+  renderQueue();
+  const logName=logFile.split('/').pop();
+  const buildLogName=`zin-preview-${jobId}.log`;
+  document.getElementById('log-file-name').innerHTML=`<span>${esc(taskText.substring(0,40)||logName)}</span> <button class="rbtn" onclick="streamLog('${buildLogName}');document.getElementById('log-file-name').querySelector('.bl-active')&&document.getElementById('log-file-name').querySelector('.bl-active').classList.remove('bl-active')" style="margin-left:6px;font-size:9px" title="View build log">BUILD LOG</button>`;
+  streamLog(logName);
+}
+function selectLogFile(name){
+  selLogName=name; selJobId=null;
+  renderQueue();
+  document.getElementById('log-file-name').textContent=name;
+  streamLog(name);
+  // update lf list active
+  document.querySelectorAll('.lf-item').forEach(el=>{
+    el.classList.toggle('active', el.dataset.name===name);
+  });
+}
+function streamLog(name){
+  if(logSSE)logSSE.close();
+  document.getElementById('live-badge').style.display='flex';
+  const viewer=document.getElementById('log-viewer');
+  viewer.innerHTML='';
+  logSSE=new EventSource(`${API}/api/logs/${encodeURIComponent(name)}/stream`);
+  logSSE.onmessage=e=>{try{appendLine(viewer,JSON.parse(e.data));}catch{}};
+  logSSE.onerror=()=>{document.getElementById('live-badge').style.display='none';};
+}
+function appendLine(viewer,line){
+  const div=document.createElement('div');
+  div.className='ll '+cls(line);
+  const m=line.match(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC)\]\s*(.*)/s);
+  if(m){div.innerHTML=`<span class="ts">${m[1].substring(11,19)}</span><span class="lm">${esc(m[2])}</span>`;}
+  else{div.innerHTML=`<span class="lm">${esc(line)}</span>`;}
+  viewer.appendChild(div);
+  if(autoScroll)viewer.scrollTop=viewer.scrollHeight;
+}
+function cls(l){
+  if(/▶ START|STARTED/.test(l))return 'l-start';
+  if(/✅|COMPLETE|DONE|\bdone\b/.test(l))return 'l-done';
+  if(/❌|FAILED|ERROR|error/.test(l))return 'l-fail';
+  if(/git|PUSH|push|PR |branch|commit/.test(l))return 'l-git';
+  return 'l-plain';
+}
+function toggleAS(){
+  autoScroll=!autoScroll;
+  const b=document.getElementById('abtn');
+  b.className='abtn '+(autoScroll?'on':'');
+  b.textContent=autoScroll?'AUTO↓':'PAUSED';
+}
+
+// ── Poller State (debounce timers) ──────────────────────────────────────
+let pollerState = [];
+function loadPollerState(){
+  fetch(`${API}/api/poller-state`).then(r=>r.json()).then(d=>{
+    pollerState=d;
+    renderPollerTimers();
+  }).catch(()=>{});
+}
+function renderPollerTimers(){
+  if(!pollerState.length) return;
+  // Merge into notion tasks display - update countdown badges
+  pollerState.forEach(p=>{
+    const el=document.getElementById('ps-'+p.id);
+    if(el){
+      const secs=Math.ceil(p.remaining/1000);
+      el.textContent=p.ready?'READY':secs+'s';
+      el.className='ps-badge '+(p.ready?'ready':'counting');
+    }
+  });
+}
+
+// ── Notion Tasks ──────────────────────────────────────────────────────────
+function loadNotionTasks(){
+  Promise.all([
+    fetch(`${API}/api/notion-tasks`).then(r=>r.json()),
+    fetch(`${API}/api/poller-state`).then(r=>r.json()).catch(()=>[])
+  ]).then(([d, ps])=>{
+    pollerState=ps;
+    const el=document.getElementById('nt-list');
+    const ts=document.getElementById('nt-ts');
+    ts.textContent='fetched '+new Date(d.fetchedAt).toLocaleTimeString();
+    if(!d.tasks||!d.tasks.length){
+      document.getElementById('nt-count').textContent='0';
+      el.innerHTML='<div class="nt-empty">✓ no pending tasks</div>';
+      return;
+    }
+    document.getElementById('nt-count').textContent=d.tasks.length;
+    el.innerHTML=d.tasks.map(t=>{
+      const psEntry=ps.find(p=>p.id===t.id);
+      const ready=t.text&&t.text.trim().endsWith(';');
+      const clean=(t.text||'').replace(/;+$/,'').trim();
+      const secs=psEntry?Math.ceil(psEntry.remaining/1000):null;
+      const countdownHtml=psEntry
+        ? `<span class="ps-badge ${psEntry.ready?'ready':'counting'}" id="ps-${t.id}">${psEntry.ready?'READY':secs+'s'}</span>`
+        : (ready?`<span class="ps-badge counting" id="ps-${t.id}">...</span>`:'');
+      return `<div class="nt-item ${ready?'ready':'typing'}">
+        <div class="nt-row">
+          <span class="nt-tag ${ready?'ready':'typing'}">${ready?'READY':'TYPING'}</span>
+          <span class="nt-text">${esc(clean)}</span>
+          ${countdownHtml}
+        </div>
+        <span class="nt-blockid">${t.id||''}</span>
+      </div>`;
+    }).join('');
+  }).catch(()=>{});
+}
+
+// ── Log Files ─────────────────────────────────────────────────────────────
+function loadStats(){
+  fetch(`${API}/api/queue`).then(r=>r.json()).then(jobs=>{
+    const todayStart=new Date(); todayStart.setUTCHours(0,0,0,0);
+    const todayDone=jobs.filter(j=>j.status==='done'&&j.doneAt>=todayStart.getTime()).length;
+    const totalDone=jobs.filter(j=>j.status==='done').length;
+    const totalFailed=jobs.filter(j=>j.status==='failed').length;
+    const total=totalDone+totalFailed;
+    const rate=total?Math.round(totalDone/total*100):100;
+    document.getElementById('st-today').textContent=todayDone+' tasks';
+    document.getElementById('st-done').textContent=totalDone;
+    document.getElementById('st-failed').textContent=totalFailed;
+    document.getElementById('st-rate').textContent=rate+'%';
+    document.getElementById('st-rate').style.color=rate>=80?'var(--green)':rate>=50?'var(--amber)':'var(--red)';
+    const lastDone=[...jobs].filter(j=>j.status==='done'&&j.taskText).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0))[0];
+    if(lastDone) document.getElementById('st-pr').textContent=lastDone.taskText.substring(0,50);
+  }).catch(()=>{});
+  fetch(`${API}/api/git-status`).then(r=>r.json()).then(d=>{
+    document.getElementById('st-branch').textContent=d.branch||'--';
+    const svcs=document.getElementById('st-services');
+    svcs.innerHTML=(d.services||[]).map(s=>`<div class="svc-row"><span class="svc-name">${s.name}</span><span class="${s.ok?'svc-ok':'svc-err'}">${s.ok?'● RUNNING':'● DOWN'}</span></div>`).join('');
+  }).catch(()=>{});
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function age(ms){if(!ms)return'-';const d=(Date.now()-ms)/1000;if(d<60)return Math.floor(d)+'s';if(d<3600)return Math.floor(d/60)+'m';if(d<86400)return Math.floor(d/3600)+'h';return Math.floor(d/86400)+'d';}
+function ago(mtime){const d=(Date.now()-new Date(mtime))/1000;if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago';}
+function fmt(b){if(b<1024)return b+'B';return(b/1024).toFixed(1)+'KB';}
+
+// ── Top Tabs ─────────────────────────────────────────────────────────────
+function switchTopTab(tab){
+  activeTopTab=tab;
+  document.querySelectorAll('.top-tab').forEach(b=>b.classList.toggle('active',b.dataset.top===tab));
+  ['queue','builds','worktrees','services','deploy'].forEach(p=>{
+    const el=document.getElementById('panel-'+p);
+    if(el) el.style.display=p===tab?'flex':'none';
+  });
+  if(tab==='builds') loadBuilds();
+  if(tab==='worktrees') loadWorktrees();
+  if(tab==='services') loadServices();
+  if(tab==='deploy'){checkDeployStatus();startDeployPolling();loadDeployBranches();}
+  else stopDeployPolling();
+}
+
+// ── Builds ───────────────────────────────────────────────────────────────
+function loadBuilds(){
+  Promise.all([
+    fetch(`${API}/api/builds`).then(r=>r.json()),
+    fetch(`${API}/api/builds/health`).then(r=>r.json()).catch(()=>({})),
+    fetch(`${API}/api/builds/events`).then(r=>r.json()).catch(()=>[])
+  ]).then(([builds, health, events])=>{
+    const el=document.getElementById('builds-list');
+    const activeCount=builds.filter(b=>b.status==='live'||b.status==='building').length;
+    document.getElementById('b-count').textContent=activeCount;
+    if(!builds.length){
+      el.innerHTML=`<div class="nt-empty">no builds in registry<br><span style="font-size:10px;color:var(--dim);margin-top:6px;display:block">builds appear here when the worker processes a task</span></div>`;
+      return;
+    }
+    const order={building:0,live:1,stopped:2,failed:3,removed:4};
+    const sorted=[...builds].sort((a,b)=>(order[a.status]??5)-(order[b.status]??5));
+    el.innerHTML=sorted.map(b=>{
+      const statusCls=b.status==='live'?'s-done':b.status==='building'?'s-running':b.status==='approved'?'s-approved':b.status==='failed'?'s-failed':'s-cancelled';
+      const previewUrl=b.status==='live'?`<a class="build-url" href="/build/${b.jobId}" target="_blank">/build/${b.jobId}</a>`:'';
+      const prLink=b.prUrl?`<a class="build-url" href="${esc(b.prUrl)}" target="_blank">PR</a>`:'';
+      const logName=`zin-preview-${b.jobId}.log`;
+      const logLink=`<button class="act-btn" onclick="event.stopPropagation();viewBuildLog('${logName}')">LOG</button>`;
+      let actions='';
+      if(b.status==='live'){
+        actions=`${logLink}
+          <button class="act-btn" onclick="buildAction('${b.jobId}','restart')">RESTART</button>
+          <button class="act-btn" onclick="buildAction('${b.jobId}','stop')">STOP</button>
+          <button class="act-btn danger" onclick="buildAction('${b.jobId}','remove')">REMOVE</button>
+          <button class="act-btn approve" onclick="buildAction('${b.jobId}','approve')">APPROVE</button>`;
+      } else if(b.status==='building'){
+        actions=`${logLink} <span data-building-id="${b.jobId}" style="color:var(--amber);font-size:10px">building...</span>`;
+      } else if(b.status==='stopped'){
+        actions=`${logLink} <button class="act-btn" onclick="buildAction('${b.jobId}','restart')">RESTART</button> <button class="act-btn danger" onclick="buildAction('${b.jobId}','remove')">REMOVE</button>`;
+      } else if(b.status==='failed'){
+        actions=`${logLink} <button class="act-btn danger" onclick="buildAction('${b.jobId}','remove')">REMOVE</button>`;
+      } else if(b.status==='approved'){
+        actions=logLink;
+      } else {
+        actions=logLink;
+      }
+      const h = health[b.jobId];
+      const healthDot = b.status==='live' ? (h ? (h.responding ? '<span class="health-dot ok" title="responding"></span>' : h.alive ? '<span class="health-dot dead" title="process alive but not responding"></span>' : '<span class="health-dot dead" title="process dead"></span>') : '<span class="health-dot unknown" title="checking..."></span>') : '';
+      const errorLine=b.error?`<div style="font-size:10px;color:var(--red);padding:2px 0 0 80px">${esc(b.error.substring(0,100))}</div>`:'';
+      // Build time tracking
+      const buildTime=b.liveAt&&b.startedAt?b.liveAt-b.startedAt:null;
+      const btClass=buildTime?buildTime>300000?'build-time-critical':buildTime>180000?'build-time-slow':'':'';
+      const buildTimeHtml=buildTime?`<span class="build-time ${btClass}">${fmtDur(buildTime)}</span>`:'';
+      return `<div class="build-row" style="flex-wrap:wrap">
+        ${healthDot}<span class="sb ${statusCls}">${b.status.toUpperCase()}</span>
+        <span class="jid" style="min-width:60px">${b.jobId.substring(0,8)}</span>
+        <span class="task-cell" style="flex:1" title="${esc(b.taskText||'')}">${esc((b.taskText||'').substring(0,40))}</span>
+        <span style="color:var(--dim);font-size:10px;min-width:50px">:${b.port}</span>
+        ${buildTimeHtml}
+        ${previewUrl}
+        ${prLink}
+        <span class="age-cell">${b.liveAt?age(b.liveAt):age(b.startedAt)}</span>
+        <div class="build-actions">${actions}</div>
+        ${errorLine}
+      </div>`;
+    }).join('');
+    // Show events log (structured)
+    if(events.length){
+      const icons={dead:'💀',restarted:'↺',failed_restart:'⚠',info:'·'};
+      el.innerHTML+=`<div class="event-feed"><div style="color:var(--amber);font-weight:600;margin-bottom:4px;font-size:10px;letter-spacing:1px">RECENT EVENTS</div>${events.map(ev=>{
+        const time=ev.ts?ev.ts.substring(11,19):'';
+        const icon=icons[ev.type]||'·';
+        let msg=ev.raw||'';
+        if(ev.type==='dead') msg=`${ev.jobId} died (port ${ev.port}, pid ${ev.pid})`;
+        else if(ev.type==='restarted') msg=`${ev.jobId} restarted (new pid: ${ev.newPid})`;
+        else if(ev.type==='failed_restart') msg=`Failed to restart ${ev.jobId}`;
+        return `<div class="event-item ev-${ev.type}"><span class="ev-time">${time}</span><span class="ev-icon">${icon}</span><span class="ev-msg">${esc(msg)}</span></div>`;
+      }).join('')}</div>`;
+    }
+  }).catch(()=>{});
+}
+
+function viewBuildLog(logName){
+  switchTopTab('queue');
+  selectLogFile(logName);
+}
+
+// ── Worktrees ─────────────────────────────────────────────────────────────
+function loadWorktrees(){
+  fetch(`${API}/api/worktrees`).then(r=>r.json()).then(worktrees=>{
+    const el=document.getElementById('worktrees-list');
+    document.getElementById('wt-count').textContent=worktrees.length;
+    if(!worktrees.length){
+      el.innerHTML=`<div class="nt-empty">no git worktrees</div>`;
+      return;
+    }
+    el.innerHTML=worktrees.map(wt=>{
+      const isMain=wt.path.endsWith('/amalgamic-card-app');
+      const label=isMain?'MAIN':'PREVIEW';
+      const statusCls=isMain?'s-done':'s-running';
+      const branchName=wt.branch||'(detached)';
+      const shortPath=wt.path.replace('/home/admin/.openclaw/workspace/','');
+      return `<div class="build-row">
+        <span class="sb ${statusCls}">${label}</span>
+        <span style="color:var(--amber);font-size:11px;min-width:200px;font-family:var(--mono)">${esc(branchName)}</span>
+        <span style="color:var(--dim);font-size:10px;flex:1">${esc(shortPath)}</span>
+        <span class="jid">${(wt.head||'').substring(0,8)}</span>
+      </div>`;
+    }).join('');
+  }).catch(()=>{});
+}
+
+async function buildAction(jobId, action){
+  const labels={stop:{title:'STOP BUILD',message:`Stop build ${jobId.substring(0,8)}?`,confirmText:'STOP',danger:true},remove:{title:'REMOVE BUILD',message:`Remove build ${jobId.substring(0,8)} permanently?`,sub:'This cannot be undone.',confirmText:'REMOVE',danger:true},approve:{title:'APPROVE BUILD',message:`Approve build ${jobId.substring(0,8)}?`,sub:'Build will be cleaned up after approval.',confirmText:'APPROVE'},restart:{title:'RESTART BUILD',message:`Restart build ${jobId.substring(0,8)}?`,confirmText:'RESTART'}};
+  const ok=await confirmModal(labels[action]||{title:'CONFIRM',message:'Are you sure?'});
+  if(!ok) return;
+  try{
+    const r=await fetch(`${API}/api/builds/${jobId}/${action}`,{method:'POST'});
+    const d=await r.json();
+    if(d.ok){showToast(`Build ${jobId.substring(0,8)} — ${action} done`);loadBuilds();}
+    else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+// ── Services ─────────────────────────────────────────────────────────────
+function loadServices(){
+  fetch(`${API}/api/services`).then(r=>r.json()).then(services=>{
+    const el=document.getElementById('services-list');
+    el.innerHTML=services.map(s=>{
+      const dotCls=s.status==='active'?'active':s.status==='activating'?'activating':s.status==='failed'?'failed':'inactive';
+      const uptimeStr=s.uptime?age(s.uptime)+' uptime':'—';
+      return `<div class="svc-card" style="flex-wrap:wrap">
+        <div class="svc-dot ${dotCls}"></div>
+        <div class="svc-info">
+          <div class="svc-card-name">${esc(s.name)}</div>
+          <div class="svc-card-meta">${s.status.toUpperCase()} | ${uptimeStr} | ${s.enabled?'enabled':'disabled'}</div>
+        </div>
+        <div class="svc-btns">
+          <button class="act-btn" onclick="toggleSvcLogs('${s.name}')">LOGS</button>
+          ${s.status==='active'?`
+            <button class="act-btn danger" onclick="svcAction('${s.name}','stop')">STOP</button>
+            <button class="act-btn" onclick="svcAction('${s.name}','restart')">RESTART</button>
+          `:`
+            <button class="act-btn approve" onclick="svcAction('${s.name}','start')">START</button>
+          `}
+        </div>
+        <div id="svc-logs-${s.name.replace(/\./g,'-')}" style="display:none;width:100%;margin-top:8px;padding:8px;background:var(--bg);border:1px solid var(--border);max-height:200px;overflow-y:auto;font-size:10px;line-height:1.6;color:var(--dim)"></div>
+      </div>`;
+    }).join('');
+  }).catch(()=>{});
+}
+
+function toggleSvcLogs(name){
+  const id='svc-logs-'+name.replace(/\./g,'-');
+  const el=document.getElementById(id);
+  if(!el) return;
+  if(el.style.display==='none'){
+    el.style.display='block';
+    el.innerHTML='loading...';
+    fetch(`${API}/api/services/${name}/logs`).then(r=>r.json()).then(d=>{
+      el.innerHTML=d.logs.map(l=>`<div>${esc(l)}</div>`).join('');
+      el.scrollTop=el.scrollHeight;
+    }).catch(()=>{el.innerHTML='error loading logs';});
+  } else {
+    el.style.display='none';
+  }
+}
+
+async function svcAction(name, action){
+  try{
+    const r=await fetch(`${API}/api/services/${name}/${action}`,{method:'POST'});
+    const d=await r.json();
+    if(d.ok){showToast(`${name}: ${action} OK`);setTimeout(loadServices,1000);}
+    else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+// ── Deploy ───────────────────────────────────────────────────────────────
+let deployPollIv=null, deployLogSSE=null, deployStartTime=null;
+
+function loadDeployBranches(){
+  const sel=document.getElementById('deploy-branch-select');
+  sel.innerHTML='<option value="">Fetching...</option>';
+  fetch(`${API}/api/deploy/branches`).then(r=>r.json()).then(d=>{
+    if(!d.branches||!d.branches.length){sel.innerHTML='<option value="">No branches found</option>';return;}
+    sel.innerHTML=d.branches.map(b=>`<option value="${b}">${b}</option>`).join('');
+  }).catch(()=>{sel.innerHTML='<option value="">Error loading branches</option>';});
+}
+
+const DEPLOY_PHASES=['checkout','install','build','restart','verify'];
+const DEPLOY_PHASE_PCT={checkout:10,install:25,backup:30,build:60,restart:80,verify:90,done:100,failed:100};
+
+function updateDeployPhases(currentPhase){
+  const els=document.querySelectorAll('#deploy-phases .dp-phase');
+  const idx=DEPLOY_PHASES.indexOf(currentPhase);
+  const isFailed=currentPhase==='failed';
+  els.forEach(el=>{
+    const p=el.dataset.phase;
+    const pi=DEPLOY_PHASES.indexOf(p);
+    el.className='dp-phase';
+    if(isFailed&&pi===idx) el.classList.add('failed');
+    else if(pi<idx||(currentPhase==='done'&&pi<=DEPLOY_PHASES.length)) el.classList.add('done');
+    else if(pi===idx) el.classList.add('active');
+  });
+  if(currentPhase==='done') els.forEach(el=>el.className='dp-phase done');
+}
+
+function deployLogLine(line){
+  const log=document.getElementById('deploy-log');
+  if(!log) return;
+  const div=document.createElement('div');
+  const text=esc(line);
+  if(/ERROR|FAILED|error/i.test(line)) div.className='dl-err';
+  else if(/✅|succeeded|COMPLETE|active/i.test(line)) div.className='dl-ok';
+  else if(/^──/.test(line.replace(/\[.*?\]\s*/,''))) div.className='dl-phase';
+  div.innerHTML=text;
+  log.appendChild(div);
+  log.scrollTop=log.scrollHeight;
+}
+
+function startDeployLogStream(){
+  if(deployLogSSE) deployLogSSE.close();
+  const log=document.getElementById('deploy-log');
+  if(log) log.innerHTML='';
+  deployLogSSE=new EventSource(`${API}/api/deploy/log/stream`);
+  deployLogSSE.onmessage=e=>{
+    try{
+      const line=JSON.parse(e.data);
+      if(line==='@@END'){deployLogSSE.close();deployLogSSE=null;return;}
+      deployLogLine(line);
+    }catch{}
+  };
+  deployLogSSE.onerror=()=>{if(deployLogSSE){deployLogSSE.close();deployLogSSE=null;}};
+}
+
+function checkDeployStatus(){
+  fetch(`${API}/api/deploy/status`).then(r=>r.json()).then(d=>{
+    const dot=document.getElementById('deploy-dot');
+    const btn=document.getElementById('deploy-btn');
+    const progress=document.getElementById('deploy-progress');
+    const fill=document.getElementById('deploy-progress-fill');
+
+    // Update live card
+    document.getElementById('dc-branch').textContent=d.branch||'—';
+    document.getElementById('dc-commit').textContent=d.commit||'—';
+    document.getElementById('dc-msg').textContent=d.commitMsg||'—';
+    document.getElementById('dc-msg').title=d.commitMsg||'';
+    document.getElementById('dc-uptime').textContent=d.uptime?fmtDur(Date.now()-d.uptime):'—';
+    document.getElementById('dc-service').textContent=d.serviceActive?'active':'inactive';
+    document.getElementById('dc-service').style.color=d.serviceActive?'var(--green)':'var(--red)';
+
+    // Dot state
+    dot.className='deploy-card-dot';
+    if(d.inProgress) dot.classList.add('deploying');
+    else if(d.serviceActive) dot.classList.add('live');
+    else dot.classList.add('down');
+
+    // Progress
+    if(d.inProgress){
+      progress.style.display='block';
+      progress.className='deploy-progress';
+      btn.disabled=true;btn.textContent='DEPLOYING...';
+      const phase=d.phase||'starting';
+      const pct=DEPLOY_PHASE_PCT[phase]||5;
+      fill.style.width=pct+'%';
+      updateDeployPhases(phase);
+      if(deployStartTime){
+        document.getElementById('dp-elapsed').textContent=fmtDur(Date.now()-deployStartTime);
+      }
+    } else {
+      if(progress.style.display==='block'){
+        // Just finished
+        const phase=d.phase||'done';
+        if(phase==='failed'||phase==='FAILED'){
+          progress.className='deploy-progress failed';
+          fill.style.width='100%';
+          updateDeployPhases('failed');
+          document.getElementById('dp-title').textContent='DEPLOY FAILED';
+        } else {
+          progress.className='deploy-progress success';
+          fill.style.width='100%';
+          updateDeployPhases('done');
+          document.getElementById('dp-title').textContent='DEPLOY COMPLETE';
+        }
+        stopDeployPolling();
+        deployStartTime=null;
+        showToast(phase==='failed'?'Deploy failed':'Deploy complete',phase==='failed');
+        setTimeout(()=>checkDeployStatus(),2000);
+      }
+      btn.disabled=false;btn.textContent='DEPLOY BRANCH TO /';
+    }
+  }).catch(()=>{});
+}
+
+function startDeployPolling(){
+  if(deployPollIv) clearInterval(deployPollIv);
+  deployPollIv=setInterval(checkDeployStatus,1500);
+}
+function stopDeployPolling(){
+  if(deployPollIv){clearInterval(deployPollIv);deployPollIv=null;}
+}
+
+async function triggerDeploy(){
+  const sel=document.getElementById('deploy-branch-select');
+  const branch=sel.value;
+  if(!branch){showToast('Select a branch first',true);return;}
+  const ok=await confirmModal({title:'DEPLOY TO PRODUCTION',message:`Deploy "${branch}" to /?`,sub:'This will checkout the branch, build, and restart the live service.',confirmText:'DEPLOY',danger:false});
+  if(!ok) return;
+  try{
+    const r=await fetch(`${API}/api/deploy/production`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch})});
+    const d=await r.json();
+    if(d.ok){
+      showToast(`Deploy started: ${branch}`);
+      deployStartTime=Date.now();
+      document.getElementById('dp-title').textContent='DEPLOYING...';
+      document.getElementById('deploy-progress').style.display='block';
+      document.getElementById('deploy-progress').className='deploy-progress';
+      checkDeployStatus();
+      startDeployPolling();
+      startDeployLogStream();
+    } else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+// ── Queue Actions ────────────────────────────────────────────────────────
+async function retryJob(taskId){
+  try{
+    const r=await fetch(`${API}/api/queue/retry/${taskId}`,{method:'POST'});
+    const d=await r.json();
+    if(d.ok) showToast('Job re-queued'); else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+async function cancelJob(taskId){
+  const ok=await confirmModal({title:'CANCEL JOB',message:'Cancel this queued job?',sub:'The job will be marked as cancelled.',confirmText:'CANCEL JOB',danger:true});
+  if(!ok) return;
+  try{
+    const r=await fetch(`${API}/api/queue/cancel/${taskId}`,{method:'POST'});
+    const d=await r.json();
+    if(d.ok) showToast('Job cancelled'); else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+function showEnqueueModal(){
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <h3>ENQUEUE TASK</h3>
+    <input type="text" id="enqueue-input" placeholder="Describe the task..." autofocus/>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="this.closest('.modal-overlay').remove()">CANCEL</button>
+      <button class="modal-btn primary" onclick="submitEnqueue()">ENQUEUE</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  setTimeout(()=>document.getElementById('enqueue-input').focus(),50);
+}
+
+async function submitEnqueue(){
+  const input=document.getElementById('enqueue-input');
+  const text=input.value.trim();
+  if(!text) return;
+  try{
+    const r=await fetch(`${API}/api/queue/enqueue`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const d=await r.json();
+    if(d.ok){showToast('Task enqueued');document.querySelector('.modal-overlay').remove();}
+    else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+function showTriggerBuildModal(){
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <h3>TRIGGER BUILD</h3>
+    <input type="text" id="trigger-branch-input" placeholder="Branch name (e.g. fix/abc-feature)" autofocus/>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="this.closest('.modal-overlay').remove()">CANCEL</button>
+      <button class="modal-btn primary" onclick="submitTriggerBuild()">BUILD</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  setTimeout(()=>document.getElementById('trigger-branch-input').focus(),50);
+}
+
+async function submitTriggerBuild(){
+  const input=document.getElementById('trigger-branch-input');
+  const branch=input.value.trim();
+  if(!branch) return;
+  try{
+    const r=await fetch(`${API}/api/builds/trigger`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch})});
+    const d=await r.json();
+    if(d.ok){showToast(`Build started: ${branch} (${d.jobId})`);document.querySelector('.modal-overlay').remove();loadBuilds();}
+    else showToast(d.error||'Failed',true);
+  }catch(e){showToast(e.message,true);}
+}
+
+// ── Quick Stats (Feature 12) ─────────────────────────────────────────────
+function loadQuickStats(){
+  fetch(`${API}/api/quick-stats`).then(r=>r.json()).then(d=>{
+    document.getElementById('qs-active').textContent=d.activeJobs;
+    document.getElementById('qs-avg').textContent=d.avgJobTimeToday?fmtDur(d.avgJobTimeToday):'—';
+    document.getElementById('qs-builds').textContent=d.buildsAlive;
+    document.getElementById('qs-today').textContent=d.todayCompleted;
+    if(d.lastDeployTime){
+      const da=age(new Date(d.lastDeployTime).getTime());
+      document.getElementById('qs-deploy').textContent=da+' ago';
+    }
+  }).catch(()=>{});
+}
+
+// ── Metrics (Feature 1) ──────────────────────────────────────────────────
+function loadMetrics(){
+  fetch(`${API}/api/queue/metrics`).then(r=>r.json()).then(d=>{
+    metricsData=d;
+    if(d.aggregates){
+      document.getElementById('st-avg-wait').textContent=fmtDur(d.aggregates.avgWait);
+      document.getElementById('st-avg-exec').textContent=fmtDur(d.aggregates.avgExec);
+      document.getElementById('st-median-total').textContent=fmtDur(d.aggregates.medianTotal);
+    }
+  }).catch(()=>{});
+}
+
+// ── Timeline (Feature 3) ─────────────────────────────────────────────────
+function loadTimeline(){
+  fetch(`${API}/api/queue/timeline`).then(r=>r.json()).then(d=>{
+    const el=document.getElementById('st-timeline');
+    if(!d.days||!d.days.length){el.innerHTML='<span style="color:var(--dim);font-size:9px">no data</span>';return;}
+    const max=Math.max(...d.days.map(day=>day.done+day.failed),1);
+    el.innerHTML=d.days.map(day=>{
+      const doneH=Math.round((day.done/max)*32);
+      const failH=Math.round((day.failed/max)*32);
+      const label=day.date.slice(8);
+      return `<div class="tl-bar"><div class="tl-seg failed" style="height:${failH}px"></div><div class="tl-seg done" style="height:${doneH}px"></div><div class="tl-day">${label}</div></div>`;
+    }).join('');
+  }).catch(()=>{});
+}
+
+// ── Build Status Map (Feature 4) ─────────────────────────────────────────
+function loadBuildStatus(){
+  fetch(`${API}/api/queue/build-status`).then(r=>r.json()).then(d=>{
+    buildStatusMap=d;
+  }).catch(()=>{});
+}
+
+// ── Health Impact (Feature 9) ────────────────────────────────────────────
+function loadHealthImpact(){
+  fetch(`${API}/api/health/impact`).then(r=>r.json()).then(d=>{
+    const banner=document.getElementById('impact-banner');
+    if(!d.warnings||!d.warnings.length){banner.style.display='none';return;}
+    banner.style.display='flex';
+    banner.innerHTML=d.warnings.map(w=>`<div class="impact-item ${w.severity}"><span>⚠</span><span>${esc(w.message)}</span></div>`).join('');
+  }).catch(()=>{});
+}
+
+
+// ── Build Progress (Feature 6) ───────────────────────────────────────────
+function loadBuildProgress(){
+  const reg=document.getElementById('builds-list');
+  if(!reg||activeTopTab!=='builds')return;
+  const buildingEls=reg.querySelectorAll('[data-building-id]');
+  buildingEls.forEach(el=>{
+    const jobId=el.dataset.buildingId;
+    fetch(`${API}/api/builds/${jobId}/progress`).then(r=>r.json()).then(d=>{
+      el.innerHTML=`<div class="build-progress"><div class="build-progress-bar" style="width:${d.percent}%"></div><div class="build-progress-label">${d.phaseName} (${fmtDur(d.elapsed)})</div></div>`;
+    }).catch(()=>{});
+  });
+}
+
+// ── Themes ────────────────────────────────────────────────────────────────
+function setTheme(name){
+  document.documentElement.setAttribute('data-theme',name);
+  localStorage.setItem('zin-theme',name);
+  document.querySelectorAll('.theme-opt').forEach(el=>{
+    el.classList.toggle('active',el.dataset.theme===name);
+  });
+  document.getElementById('theme-menu').classList.remove('open');
+}
+function toggleThemeMenu(){
+  document.getElementById('theme-menu').classList.toggle('open');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.theme-toggle'))document.getElementById('theme-menu').classList.remove('open');
+});
+(function(){const saved=localStorage.getItem('zin-theme');if(saved)setTheme(saved);})();
+
+// ── Init ──────────────────────────────────────────────────────────────────
+startQueueStream();
+loadQueue();
+loadNotionTasks();
+loadStats();
+loadQuickStats();
+loadMetrics();
+loadTimeline();
+loadBuildStatus();
+loadHealthImpact();
+setInterval(loadNotionTasks, 5000);
+setInterval(loadPollerState, 1000);
+setInterval(loadStats,15000);
+setInterval(loadQuickStats, 5000);
+setInterval(loadMetrics, 15000);
+setInterval(loadTimeline, 60000);
+setInterval(loadBuildStatus, 10000);
+setInterval(loadHealthImpact, 15000);
+setInterval(()=>{ if(activeTopTab==='builds'){loadBuilds();setTimeout(loadBuildProgress,1000);} }, 10000);
+startAgentStream();
+</script>
+</body>
+</html>
